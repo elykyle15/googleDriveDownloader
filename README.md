@@ -43,19 +43,17 @@ To allow the application to connect to Google Drive securely, you need to create
 
 ### Step 3: Configure the OAuth Consent Screen
 1. Click the main menu button and go to **APIs & Services** > **OAuth consent screen**.
-2. Select **User Type**:
-   * Choose **External** (standard for personal Gmail accounts) and click **Create**.
-     *(If you are on an enterprise Google Workspace domain, you may also choose **Internal** to skip verification screens).*
+2. Configure the Google Auth Platform by clicking **Get started**.
 3. Fill in the required basic fields:
    * **App name**: `Drive Downloader`
    * **User support email**: Choose your email address.
-   * **Developer contact information**: Enter your email address.
-4. Click **Save and Continue**.
-5. On the **Scopes** page, click **Save and Continue** without adding or changing anything.
-6. On the **Test Users** page, click **+ Add Users** and type in your Google email address (the same account you plan to use to log in). 
-   > [!IMPORTANT]
-   > You **must** add your email address here! Since this project is in "Testing" mode, Google will block authentication attempts from any account not explicitly added as a Test User.
-7. Click **Save and Continue**, review the summary, and click **Back to Dashboard**.
+4. Click **Next**
+5. Select **User Type**:
+   * Choose **External** (standard for personal Gmail accounts) and click **Create**.
+     *(If you are on an enterprise Google Workspace domain, you may also choose **Internal** to skip verification screens).*
+6. For **Developer contact information**: Enter your email address.
+7. Agree to the Google API Services User Data Policy and click **Continue**.
+8. Click **Create**.
 
 ### Step 4: Generate and Download credentials
 1. Navigate to **APIs & Services** > **Credentials** from the left-hand sidebar.
@@ -65,9 +63,8 @@ To allow the application to connect to Google Drive securely, you need to create
    > You must select **Desktop app** here. Do not choose "Web application". The application runs locally and uses dynamic redirection ports; a Web application client will reject these and cause login failures.
 4. In the Name field, enter `Drive Downloader Client` (or any name you prefer).
 5. Click **Create**.
-6. An "OAuth client created" popup will appear. Click **OK** to close it.
-7. In the **OAuth 2.0 Client IDs** table, locate your new client. On the far right, click the **Download icon** (downward arrow) to download your configuration file.
-8. It will download a file named something like `client_secret_xxxx.json`. **Keep this file safe!**
+6. An "OAuth client created" popup will appear. Click the **Download JSON** to down the credential file.
+7. It will download a file named something like `client_secret_xxxx.json`. **Keep this file safe!**
 
 ---
 
