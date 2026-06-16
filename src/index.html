@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com;">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Google Drive Downloader</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          <span class="brand-name">G-Drive Downloader</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="connect">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <polyline points="17 11 19 13 23 9" />
+          </svg>
+          Connect Drive
+        </button>
+        <button class="nav-item" data-tab="explorer" id="nav-explorer" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9" />
+            <rect x="14" y="3" width="7" height="5" />
+            <rect x="14" y="12" width="7" height="9" />
+            <rect x="3" y="16" width="7" height="5" />
+          </svg>
+          Drive Explorer
+        </button>
+        <button class="nav-item" data-tab="downloads" id="nav-downloads" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 8 12 12 16 14" />
+          </svg>
+          Downloads
+        </button>
+        <button class="nav-item" data-tab="lister" id="nav-lister" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+            <polyline points="10 9 9 9 8 9" />
+          </svg>
+          Drive Lister
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="https://buymeacoffee.com/elykyle15y" target="_blank" class="tip-widget hidden" id="tip-link">
+          <div class="tip-icon-container">
+            <svg class="tip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8h1a4 4 0 0 1 0 8h-1" />
+              <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z" />
+              <line x1="6" y1="1" x2="6" y2="4" />
+              <line x1="10" y1="1" x2="10" y2="4" />
+              <line x1="14" y1="1" x2="14" y2="4" />
+            </svg>
+          </div>
+          <div class="tip-content">
+            <span class="tip-title">Support the Dev</span>
+            <span class="tip-text">Since literally everything asks for a tip now... 😉</span>
+          </div>
+        </a>
+        <div class="connection-status-pill disconnected" id="status-pill">
+          <span class="status-dot"></span>
+          <span class="status-text">Disconnected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="content-panel">
+      <!-- 1. Connect Tab -->
+      <section id="tab-connect" class="tab-content active">
+        <div class="view-header">
+          <h1 class="view-title">Connect Google Drive</h1>
+          <p class="view-subtitle">Authenticate your account and load a Shared Drive or My Drive.</p>
+        </div>
+
+        <div class="cards-grid">
+          <!-- Auth Status Card -->
+          <div class="card auth-card" id="auth-status-card">
+            <div class="auth-card-unauth">
+              <div class="card-icon-container warning">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </div>
+              <h3>Authentication Required</h3>
+              <p>Please log in using Google OAuth to search and download your files securely.</p>
+              <button class="btn btn-primary" id="btn-login">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3" />
+                </svg>
+                Sign in with Google
+              </button>
+            </div>
+
+            <div class="auth-card-auth hidden">
+              <div class="user-profile">
+                <div class="user-avatar" id="user-avatar-initials">G</div>
+                <div class="user-info">
+                  <h3 id="user-display-name">Loading Profile...</h3>
+                  <p id="user-email-address">...</p>
+                </div>
+              </div>
+              <div class="auth-actions">
+                <button class="btn btn-secondary" id="btn-logout">Sign Out</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Select Drive Card -->
+          <div class="card selector-card disabled" id="drive-selector-card">
+            <div class="card-header">
+              <h2 class="card-title">Select Source Drive</h2>
+              <p class="card-subtitle">Choose whether you want to scan a custom Shared Drive ID, My Drive, or select
+                from your Shared Drives.</p>
+            </div>
+
+            <div class="tabs-slider-container">
+              <div class="tabs-slider">
+                <button class="slider-tab active" id="tab-toggle-custom">Custom ID</button>
+                <button class="slider-tab" id="tab-toggle-list">My Shared Drives</button>
+              </div>
+            </div>
+
+            <!-- Custom ID Input Form -->
+            <div class="selector-form active" id="form-custom-id">
+              <div class="form-group">
+                <label for="drive-id-input">Shared Drive ID or Folder ID</label>
+                <div class="input-with-button">
+                  <input type="text" id="drive-id-input" placeholder="e.g. 0A1b2c3d4e5f6g7h8i9j..." autocomplete="off">
+                  <button class="btn btn-accent" id="btn-explore-custom" disabled>Explore</button>
+                </div>
+                <small class="form-help">Enter a Google Shared Drive ID, a Folder ID, or leave blank/enter "root" for My
+                  Drive.</small>
+              </div>
+            </div>
+
+            <!-- List Dropdown Form -->
+            <div class="selector-form hidden" id="form-list-select">
+              <div class="form-group">
+                <label for="drive-list-select">Select Shared Drive</label>
+                <div class="select-wrapper">
+                  <select id="drive-list-select">
+                    <option value="" disabled selected>Loading Shared Drives...</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-accent w-full" id="btn-explore-list" disabled>Explore Selected Drive</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Explorer Tab -->
+      <section id="tab-explorer" class="tab-content">
+        <div class="view-header flex-row justify-between align-center">
+          <div>
+            <h1 class="view-title" id="explorer-title">Drive Explorer</h1>
+            <p class="view-subtitle" id="explorer-subtitle">Choose the items you wish to download recursively.</p>
+          </div>
+          <div class="explorer-global-actions">
+            <button class="btn btn-secondary btn-sm" id="btn-refresh-tree">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M23 4v6h-6M1 20v-6h6" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              Refresh
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btn-expand-all">Expand All</button>
+            <button class="btn btn-secondary btn-sm" id="btn-collapse-all">Collapse All</button>
+          </div>
+        </div>
+
+        <div class="explorer-layout">
+          <!-- Drive Tree Explorer Card -->
+          <div class="card explorer-card">
+            <div class="explorer-tree-header">
+              <div class="path-breadcrumbs" id="explorer-breadcrumbs">
+                <span class="crumb active">Root</span>
+              </div>
+              <div class="checkbox-container select-all-wrapper">
+                <label class="custom-checkbox">
+                  <input type="checkbox" id="checkbox-select-all">
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label">Select All</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="explorer-tree-body" id="explorer-tree-container">
+              <!-- Dynamically populated files and folders -->
+              <div class="tree-loading-skeleton hidden">
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Summary and Launch bar -->
+          <div class="explorer-bottom-bar">
+            <div class="selection-summary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+                <line x1="9" y1="19" x2="15" y2="19" />
+                <line x1="9" y1="11" x2="11" y2="11" />
+              </svg>
+              <span id="selection-count-text">No files selected</span>
+            </div>
+
+            <div class="explorer-destination">
+              <span class="dest-label">Saving to:</span>
+              <span class="dest-path" id="explorer-dest-path">Not configured</span>
+            </div>
+
+            <button class="btn btn-primary" id="btn-start-download" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              Start Download
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Downloads Tab -->
+      <section id="tab-downloads" class="tab-content">
+        <div class="view-header">
+          <h1 class="view-title">Download Queue</h1>
+          <p class="view-subtitle">Track the real-time download and export progress of your files.</p>
+        </div>
+
+        <div class="download-layout">
+          <!-- Active Status Card -->
+          <div class="card download-status-card">
+            <div class="download-header-row">
+              <div class="download-status-info">
+                <h3 id="download-progress-status">Initializing Scan...</h3>
+                <p id="download-progress-detail">Calculating selected files</p>
+              </div>
+              <button class="btn btn-secondary danger" id="btn-cancel-download">Cancel Download</button>
+            </div>
+
+            <div class="progress-bar-container">
+              <div class="progress-bar" id="download-overall-bar" style="width: 0%;"></div>
+            </div>
+
+            <div class="progress-stats-row">
+              <span id="download-files-count">0 / 0 files</span>
+              <span id="download-speed">-- MB/s</span>
+            </div>
+          </div>
+
+          <!-- Queue List Card -->
+          <div class="card queue-card">
+            <div class="queue-header">
+              <span>File Name</span>
+              <span>Size</span>
+              <span>Status</span>
+            </div>
+            <div class="queue-list" id="download-queue-list">
+              <!-- Dynamically populated downloads -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Settings Tab -->
+      <section id="tab-settings" class="tab-content">
+        <div class="view-header">
+          <h1 class="view-title">Settings</h1>
+          <p class="view-subtitle">Configure credentials, default download folders, export formats, and shortcut
+            resolution behavior.</p>
+        </div>
+
+        <div class="settings-wrapper">
+          <div class="settings-scroll-area">
+            <!-- 1. GCP Configuration Card -->
+            <div class="card settings-card">
+              <h2 class="settings-section-title">1. GCP Configuration</h2>
+              <p class="settings-section-desc">
+                To authenticate, register a desktop application client in the
+                <a href="https://console.cloud.google.com/" target="_blank" class="external-link">Google Cloud
+                  Console</a>,
+                enable the Google Drive API, and provide credentials below.
+              </p>
+
+              <div style="margin-bottom: 18px; display: flex; align-items: center; gap: 12px;">
+                <button class="btn btn-secondary" id="btn-import-credentials-json">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path
+                      d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  Import Credentials JSON
+                </button>
+                <span style="font-size: 13px; color: var(--text-secondary);">Automatically populates the credentials
+                  fields below</span>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group w-half">
+                  <label for="settings-client-id">OAuth Client ID</label>
+                  <input type="text" id="settings-client-id" placeholder="Client ID from GCP Credentials">
+                </div>
+                <div class="form-group w-half">
+                  <label for="settings-client-secret">OAuth Client Secret</label>
+                  <input type="password" id="settings-client-secret" placeholder="Client Secret from GCP Credentials">
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Download Settings Card -->
+            <div class="card settings-card">
+              <h2 class="settings-section-title">2. Download Settings</h2>
+              <p class="settings-section-desc">Configure your destination directory, file structures, and shortcut
+                resolution behavior.</p>
+
+              <div class="form-group">
+                <label>Save Folder Path</label>
+                <div class="input-with-button">
+                  <input type="text" id="settings-download-path" readonly
+                    placeholder="/Users/name/Downloads/GoogleDriveDownloads">
+                  <button class="btn btn-secondary" id="btn-select-download-path">Select Folder</button>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top: 16px;">
+                <label class="custom-checkbox" style="padding-left: 28px;">
+                  <input type="checkbox" id="settings-use-timestamp">
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label"
+                    style="font-weight: 500; text-transform: none; letter-spacing: normal; color: var(--text-primary);">Organize
+                    downloads in timestamped folders</span>
+                </label>
+                <small class="form-help" style="margin-left: 28px; margin-top: 4px;">When enabled, downloads are saved
+                  to a subfolder named with the current timestamp (e.g. <code>2026-06-11_22-48-11/DriveName</code>).
+                  When disabled, files are downloaded directly to <code>DriveName</code>, enabling incremental
+                  resumes/syncs.</small>
+              </div>
+
+              <!-- Shortcut behavior checkbox -->
+              <div class="form-group" style="margin-top: 16px;">
+                <label class="custom-checkbox" style="padding-left: 28px;">
+                  <input type="checkbox" id="settings-shortcut-link-only">
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label"
+                    style="font-weight: 500; text-transform: none; letter-spacing: normal; color: var(--text-primary);">Save
+                    shortcuts as link files (.url) instead of downloading target files</span>
+                </label>
+                <small class="form-help" style="margin-left: 28px; margin-top: 4px;">When enabled, Google Drive
+                  shortcuts are downloaded as local <code>.url</code> web links. When disabled (default), the downloader
+                  retrieves and downloads the actual target file/folder content.</small>
+              </div>
+
+              <div class="form-group" style="margin-top: 20px;">
+                <label style="margin-bottom: 6px;">Google Workspace Export Formats</label>
+                <div class="form-row flex-wrap">
+                  <div class="form-group w-third">
+                    <label for="settings-export-docs" style="font-size: 11px;">Google Docs</label>
+                    <div class="select-wrapper">
+                      <select id="settings-export-docs">
+                        <option value="docx">Microsoft Word (.docx)</option>
+                        <option value="pdf">PDF Document (.pdf)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group w-third">
+                    <label for="settings-export-sheets" style="font-size: 11px;">Google Sheets</label>
+                    <div class="select-wrapper">
+                      <select id="settings-export-sheets">
+                        <option value="xlsx">Microsoft Excel (.xlsx)</option>
+                        <option value="pdf">PDF Document (.pdf)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group w-third">
+                    <label for="settings-export-slides" style="font-size: 11px;">Google Slides</label>
+                    <div class="select-wrapper">
+                      <select id="settings-export-slides">
+                        <option value="pptx">Microsoft PowerPoint (.pptx)</option>
+                        <option value="pdf">PDF Document (.pdf)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-group w-third">
+                    <label for="settings-export-drawings" style="font-size: 11px;">Google Drawings</label>
+                    <div class="select-wrapper">
+                      <select id="settings-export-drawings">
+                        <option value="png">PNG Image (.png)</option>
+                        <option value="pdf">PDF Document (.pdf)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-actions">
+            <button class="btn btn-secondary danger" id="btn-reset-auth">Reset App Credentials</button>
+            <div style="flex-grow: 1;"></div>
+            <div id="settings-save-success" class="settings-toast success hidden">Settings saved successfully!</div>
+            <div id="settings-save-error" class="settings-toast error hidden">Failed to save settings. Please verify
+              credentials.</div>
+            <button class="btn btn-primary btn-lg" id="btn-save-settings">Save All Settings</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Lister Tab -->
+      <section id="tab-lister" class="tab-content">
+        <div class="view-header">
+          <h1 class="view-title">Drive Lister</h1>
+          <p class="view-subtitle">Recursively scan a folder or Shared Drive and export all files, folders, and ownership details to a CSV.</p>
+        </div>
+
+        <div class="cards-grid">
+          <!-- Lister Control Card -->
+          <div class="card selector-card" id="lister-card">
+            <div class="card-header">
+              <h2 class="card-title">Scan & Export Settings</h2>
+              <p class="card-subtitle">Select the target drive/folder to scan, then click "Start Scan".</p>
+            </div>
+
+            <div class="form-group" style="margin-top: 16px;">
+              <label for="lister-id-input">Target Folder ID or Shared Drive ID</label>
+              <div class="input-with-button">
+                <input type="text" id="lister-id-input" placeholder="e.g. root (My Drive) or custom folder/drive ID" autocomplete="off">
+                <button class="btn btn-accent" id="btn-start-lister-scan">Start Scan</button>
+              </div>
+              <small class="form-help">Enter a Folder ID, Shared Drive ID, or leave blank/enter "root" for My Drive.</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scan Progress Card -->
+        <div class="card download-status-card hidden" id="lister-progress-card" style="margin-top: 24px; max-width: 600px;">
+          <div class="download-header-row">
+            <div class="download-status-info">
+              <h3 id="lister-progress-status">Preparing Scan...</h3>
+              <p id="lister-progress-detail">Initializing connection...</p>
+            </div>
+            <button class="btn btn-secondary danger btn-sm" id="btn-cancel-lister-scan">Cancel Scan</button>
+          </div>
+
+          <div class="progress-bar-container">
+            <div class="progress-bar" id="lister-overall-bar" style="width: 0%;"></div>
+          </div>
+
+          <div class="progress-stats-row">
+            <span id="lister-files-count">0 items found</span>
+            <span id="lister-status-text">Scanning...</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Disclaimer Modal (One-Time Prompt) -->
+  <div id="disclaimer-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon-container">
+        <svg class="modal-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+      </div>
+      <h2 class="modal-title">Welcome to G-Drive Downloader</h2>
+      <div class="modal-body">
+        <p>This software was built for you to use for free! Please note that it is an ongoing, work-in-progress project.</p>
+        <p>If you encounter any bugs or unexpected behavior, please report them on the GitHub repository so we can continue improving the application.</p>
+        <p>By clicking below, you acknowledge that this tool is provided "as is" and agree to use it at your own risk.</p>
+      </div>
+      <button class="btn btn-primary btn-lg w-full" id="btn-accept-disclaimer">I Understand & Accept</button>
+    </div>
+  </div>
+
+  <!-- Main scripts loader -->
+  <script src="renderer.js" type="module"></script>
+</body>
+
+</html>
