@@ -12,8 +12,10 @@ export function switchTab(tabId) {
   navItems.forEach(btn => {
     if (btn.getAttribute('data-tab') === tabId) {
       btn.classList.add('active');
+      btn.setAttribute('aria-current', 'page');
     } else {
       btn.classList.remove('active');
+      btn.removeAttribute('aria-current');
     }
   });
 
@@ -46,9 +48,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   if (!localStorage.getItem('gdrive_disclaimer_accepted')) {
     disclaimerModal.classList.remove('hidden');
+    btnAcceptDisclaimer.focus();
+    
+    // Focus trap: since accept button is the only focusable item, keep focus on it.
+    const trapFocus = (e) => {
+      if (!disclaimerModal.classList.contains('hidden') && e.key === 'Tab') {
+        e.preventDefault();
+        btnAcceptDisclaimer.focus();
+      }
+    };
+    document.addEventListener('keydown', trapFocus);
+
     btnAcceptDisclaimer.addEventListener('click', () => {
       localStorage.setItem('gdrive_disclaimer_accepted', 'true');
       disclaimerModal.classList.add('hidden');
+      document.removeEventListener('keydown', trapFocus);
     });
   }
 

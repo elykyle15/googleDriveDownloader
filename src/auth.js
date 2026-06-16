@@ -60,14 +60,18 @@ export async function initAuthAndSettings(onExploreCallback) {
   // Setup tab toggles for selector form
   tabToggleCustom.addEventListener('click', () => {
     tabToggleCustom.classList.add('active');
+    tabToggleCustom.setAttribute('aria-selected', 'true');
     tabToggleList.classList.remove('active');
+    tabToggleList.setAttribute('aria-selected', 'false');
     formCustomId.classList.remove('hidden');
     formListSelect.classList.add('hidden');
   });
 
   tabToggleList.addEventListener('click', () => {
     tabToggleList.classList.add('active');
+    tabToggleList.setAttribute('aria-selected', 'true');
     tabToggleCustom.classList.remove('active');
+    tabToggleCustom.setAttribute('aria-selected', 'false');
     formCustomId.classList.add('hidden');
     formListSelect.classList.remove('hidden');
     loadSharedDrivesDropdown();

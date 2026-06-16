@@ -14,6 +14,7 @@ const navConnect = document.querySelector('[data-tab="connect"]');
 const navExplorer = document.querySelector('[data-tab="explorer"]');
 const navSettings = document.querySelector('[data-tab="settings"]');
 const navDownloads = document.querySelector('[data-tab="downloads"]');
+const navLister = document.querySelector('[data-tab="lister"]');
 
 // --- STATE ---
 let totalFiles = 0;
@@ -232,16 +233,32 @@ function stopSpeedPolling() {
   speedText.innerText = '-- MB/s';
 }
 
+let navStatesBeforeLock = {};
+let isNavLocked = false;
+
 // Lock sidebar tabs when running download tasks to avoid interrupted sockets/files
 function setNavigationLocked(isLocked) {
   if (isLocked) {
+    if (isNavLocked) return;
+    isNavLocked = true;
+
+    navStatesBeforeLock = {
+      connect: navConnect.hasAttribute('disabled'),
+      explorer: navExplorer.hasAttribute('disabled'),
+      settings: navSettings.hasAttribute('disabled'),
+      lister: navLister ? navLister.hasAttribute('disabled') : true,
+    };
+
     navConnect.setAttribute('disabled', 'true');
     navExplorer.setAttribute('disabled', 'true');
     navSettings.setAttribute('disabled', 'true');
+    if (navLister) navLister.setAttribute('disabled', 'true');
   } else {
-    navConnect.removeAttribute('disabled');
-    navExplorer.removeAttribute('disabled');
-    navSettings.removeAttribute('disabled');
+    isNavLocked = false;
+    if (!navStatesBeforeLock.connect) navConnect.removeAttribute('disabled');
+    if (!navStatesBeforeLock.explorer) navExplorer.removeAttribute('disabled');
+    if (!navStatesBeforeLock.settings) navSettings.removeAttribute('disabled');
+    if (navLister && !navStatesBeforeLock.lister) navLister.removeAttribute('disabled');
   }
 }
 

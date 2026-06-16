@@ -17,6 +17,12 @@ const listerFormListSelect = document.getElementById('lister-form-list-select');
 const listerDriveListSelect = document.getElementById('lister-drive-list-select');
 const btnStartListerScanList = document.getElementById('btn-start-lister-scan-list');
 
+// Completed actions elements
+const listerCompletedActions = document.getElementById('lister-completed-actions');
+const btnRevealFile = document.getElementById('btn-reveal-file');
+const btnRevealFileText = document.getElementById('btn-reveal-file-text');
+const btnOpenFile = document.getElementById('btn-open-file');
+
 // Nav tabs control access
 const navConnect = document.querySelector('[data-tab="connect"]');
 const navExplorer = document.querySelector('[data-tab="explorer"]');
@@ -24,20 +30,61 @@ const navDownloads = document.querySelector('[data-tab="downloads"]');
 const navSettings = document.querySelector('[data-tab="settings"]');
 const navLister = document.querySelector('[data-tab="lister"]');
 
+let lastExportedFilePath = null;
+let isNavLocked = false;
+
 // --- EXPORTED FUNCTIONS ---
 
 export function initListerController(onNavigateTabCallback) {
+  // Adjust reveal button text based on platform
+  try {
+    const platform = window.api.getPlatform();
+    if (platform === 'win32') {
+      btnRevealFileText.innerText = 'Reveal in File Explorer';
+    } else {
+      btnRevealFileText.innerText = 'Reveal in Finder';
+    }
+  } catch (err) {
+    console.error('Failed to get platform:', err);
+    if (navigator.userAgent.toLowerCase().includes('win')) {
+      btnRevealFileText.innerText = 'Reveal in File Explorer';
+    } else {
+      btnRevealFileText.innerText = 'Reveal in Finder';
+    }
+  }
+
+  // Bind click events for reveal/open completed buttons
+  btnRevealFile.addEventListener('click', async () => {
+    if (lastExportedFilePath) {
+      await window.api.showItemInFolder(lastExportedFilePath);
+    }
+  });
+
+  btnOpenFile.addEventListener('click', async () => {
+    if (lastExportedFilePath) {
+      try {
+        await window.api.openPath(lastExportedFilePath);
+      } catch (err) {
+        alert('Failed to open file: ' + err.message);
+      }
+    }
+  });
+
   // Setup tab toggles for selector form
   listerTabToggleCustom.addEventListener('click', () => {
     listerTabToggleCustom.classList.add('active');
+    listerTabToggleCustom.setAttribute('aria-selected', 'true');
     listerTabToggleList.classList.remove('active');
+    listerTabToggleList.setAttribute('aria-selected', 'false');
     listerFormCustomId.classList.remove('hidden');
     listerFormListSelect.classList.add('hidden');
   });
 
   listerTabToggleList.addEventListener('click', () => {
     listerTabToggleList.classList.add('active');
+    listerTabToggleList.setAttribute('aria-selected', 'true');
     listerTabToggleCustom.classList.remove('active');
+    listerTabToggleCustom.setAttribute('aria-selected', 'false');
     listerFormCustomId.classList.add('hidden');
     listerFormListSelect.classList.remove('hidden');
     loadListerSharedDrivesDropdown();
@@ -97,6 +144,8 @@ export function initListerController(onNavigateTabCallback) {
     listerFilesCount.innerText = '0 items found';
     listerStatusText.innerText = 'Scanning...';
     
+    listerCompletedActions.classList.add('hidden');
+    btnCancelListerScan.classList.remove('hidden');
     btnCancelListerScan.disabled = false;
     btnCancelListerScan.innerText = 'Cancel Scan';
     
@@ -111,6 +160,7 @@ export function initListerController(onNavigateTabCallback) {
     
     // Animate/pulse the progress bar to show activity (e.g. 50% width during run)
     listerOverallBar.style.width = '50%';
+    listerStatusText.innerText = 'Scanning...';
   });
 
   // 3. Saving CSV
@@ -118,6 +168,7 @@ export function initListerController(onNavigateTabCallback) {
     listerProgressStatus.innerText = 'Saving CSV...';
     listerProgressDetail.innerText = 'Waiting for user to select file path';
     listerOverallBar.style.width = '90%';
+    listerStatusText.innerText = 'Saving CSV...';
   });
 
   // 4. Scan Success
@@ -125,7 +176,12 @@ export function initListerController(onNavigateTabCallback) {
     listerProgressStatus.innerHTML = `<span style="color: var(--color-success)">Export Completed Successfully!</span>`;
     listerProgressDetail.innerText = `Saved to: ${filePath}`;
     listerOverallBar.style.width = '100%';
-    btnCancelListerScan.disabled = true;
+    listerStatusText.innerText = 'Completed';
+    
+    btnCancelListerScan.classList.add('hidden');
+    lastExportedFilePath = filePath;
+    listerCompletedActions.classList.remove('hidden');
+    
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
     btnStartListerScanList.disabled = false;
@@ -136,7 +192,12 @@ export function initListerController(onNavigateTabCallback) {
     listerProgressStatus.innerHTML = `<span style="color: var(--color-error)">Scan Cancelled</span>`;
     listerProgressDetail.innerText = 'The metadata scan was aborted.';
     listerOverallBar.style.width = '0%';
+    listerStatusText.innerText = 'Cancelled';
+    
     btnCancelListerScan.disabled = true;
+    listerCompletedActions.classList.add('hidden');
+    btnCancelListerScan.classList.remove('hidden');
+    
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
     btnStartListerScanList.disabled = false;
@@ -147,7 +208,12 @@ export function initListerController(onNavigateTabCallback) {
     listerProgressStatus.innerHTML = `<span style="color: var(--color-warning)">Export Cancelled</span>`;
     listerProgressDetail.innerText = 'CSV save was cancelled by the user. Collected metadata was discarded.';
     listerOverallBar.style.width = '0%';
+    listerStatusText.innerText = 'Save Cancelled';
+    
     btnCancelListerScan.disabled = true;
+    listerCompletedActions.classList.add('hidden');
+    btnCancelListerScan.classList.remove('hidden');
+    
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
     btnStartListerScanList.disabled = false;
@@ -158,7 +224,12 @@ export function initListerController(onNavigateTabCallback) {
     listerProgressStatus.innerHTML = `<span style="color: var(--color-warning)">Scan Empty</span>`;
     listerProgressDetail.innerText = 'The target folder has no files or folders.';
     listerOverallBar.style.width = '0%';
+    listerStatusText.innerText = 'Empty';
+    
     btnCancelListerScan.disabled = true;
+    listerCompletedActions.classList.add('hidden');
+    btnCancelListerScan.classList.remove('hidden');
+    
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
     btnStartListerScanList.disabled = false;
@@ -169,7 +240,12 @@ export function initListerController(onNavigateTabCallback) {
     listerProgressStatus.innerHTML = `<span style="color: var(--color-error)">Scan Error</span>`;
     listerProgressDetail.innerText = `An error occurred: ${message}`;
     listerOverallBar.style.width = '0%';
+    listerStatusText.innerText = 'Error';
+    
     btnCancelListerScan.disabled = true;
+    listerCompletedActions.classList.add('hidden');
+    btnCancelListerScan.classList.remove('hidden');
+    
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
     btnStartListerScanList.disabled = false;
@@ -208,8 +284,20 @@ function resetListerUI() {
   setNavigationLocked(false);
 }
 
+let navStatesBeforeLock = {};
+
 function setNavigationLocked(isLocked) {
   if (isLocked) {
+    if (isNavLocked) return;
+    isNavLocked = true;
+
+    navStatesBeforeLock = {
+      connect: navConnect.hasAttribute('disabled'),
+      explorer: navExplorer.hasAttribute('disabled'),
+      downloads: navDownloads.hasAttribute('disabled'),
+      settings: navSettings.hasAttribute('disabled'),
+    };
+
     navConnect.setAttribute('disabled', 'true');
     navExplorer.setAttribute('disabled', 'true');
     navDownloads.setAttribute('disabled', 'true');
@@ -218,16 +306,12 @@ function setNavigationLocked(isLocked) {
     listerTabToggleList.setAttribute('disabled', 'true');
     listerDriveListSelect.setAttribute('disabled', 'true');
   } else {
-    navConnect.removeAttribute('disabled');
+    isNavLocked = false;
+    if (!navStatesBeforeLock.connect) navConnect.removeAttribute('disabled');
+    if (!navStatesBeforeLock.explorer) navExplorer.removeAttribute('disabled');
+    if (!navStatesBeforeLock.downloads) navDownloads.removeAttribute('disabled');
+    if (!navStatesBeforeLock.settings) navSettings.removeAttribute('disabled');
     
-    // We only enable explorer if user is connected
-    const isConnected = document.getElementById('status-pill').classList.contains('connected');
-    if (isConnected) {
-      navExplorer.removeAttribute('disabled');
-    }
-    
-    navDownloads.removeAttribute('disabled');
-    navSettings.removeAttribute('disabled');
     listerTabToggleCustom.removeAttribute('disabled');
     listerTabToggleList.removeAttribute('disabled');
     listerDriveListSelect.removeAttribute('disabled');

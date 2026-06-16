@@ -1193,6 +1193,20 @@ ipcMain.handle('cancel-lister-scan', () => {
   return { success: false };
 });
 
+ipcMain.handle('show-item-in-folder', async (event, filePath) => {
+  shell.showItemInFolder(filePath);
+  return true;
+});
+
+ipcMain.handle('open-path', async (event, filePath) => {
+  const err = await shell.openPath(filePath);
+  if (err) {
+    throw new Error(err);
+  }
+  return true;
+});
+
+
 async function cleanupTmpFiles() {
   try {
     const destPath = configManager.get('downloadPath');

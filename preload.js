@@ -119,5 +119,10 @@ contextBridge.exposeInMainWorld('api', {
     const handler = (event, message) => callback(message);
     ipcRenderer.on('lister-error', handler);
     return () => ipcRenderer.removeListener('lister-error', handler);
-  }
+  },
+
+  // Shell operations
+  showItemInFolder: (filePath) => ipcRenderer.invoke('show-item-in-folder', filePath),
+  openPath: (filePath) => ipcRenderer.invoke('open-path', filePath),
+  getPlatform: () => process.platform
 });

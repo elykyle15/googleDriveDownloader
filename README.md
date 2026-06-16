@@ -55,6 +55,16 @@ To allow the application to connect to Google Drive securely, you need to create
 7. Agree to the Google API Services User Data Policy and click **Continue**.
 8. Click **Create**.
 
+### Step 3.5: Add Test Users (Crucial for Personal Gmail Accounts)
+> [!IMPORTANT]
+> If you are using a personal `@gmail.com` account (External user type), Google restricts OAuth access until you explicitly register your email as a test user. If you skip this, you will receive an *Access Blocked: Project has not been configured* error during login.
+> 
+> 1. In the left-hand sidebar, navigate to **APIs & Services** > **OAuth consent screen** (or click **OAuth** if using the new Google Auth Platform UI).
+> 2. Click on the **Audience** tab or scroll down to the **Test users** section.
+> 3. Click the **+ Add Users** button.
+> 4. Enter your own Gmail address (the one you plan to log in with).
+> 5. Click **Save**.
+
 ### Step 4: Generate and Download credentials
 1. Navigate to **APIs & Services** > **Credentials** from the left-hand sidebar.
 2. Click **+ Create Credentials** at the top of the page, then select **OAuth client ID**.

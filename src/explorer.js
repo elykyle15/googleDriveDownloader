@@ -58,7 +58,7 @@ export async function loadExplorer(targetId) {
     explorerTitle.innerText = rootName;
     
     // Reset breadcrumbs
-    explorerBreadcrumbs.innerHTML = `<span class="crumb active" style="cursor: pointer;">${escapeHtml(rootName)}</span>`;
+    explorerBreadcrumbs.innerHTML = `<button class="crumb active" style="background: transparent; border: none; cursor: pointer; font: inherit; padding: 0; color: inherit;" aria-label="Go to root folder ${escapeHtml(rootName)}">${escapeHtml(rootName)}</button>`;
     explorerBreadcrumbs.querySelector('.crumb').addEventListener('click', () => loadExplorer(targetId));
 
     // 2. Fetch Root Directory
@@ -156,6 +156,7 @@ function setupGlobalEventHandlers() {
       childrenContainer.classList.remove('visible');
       const id = row.getAttribute('data-id');
       expandedFolders.delete(id);
+      updateToggleAria(toggleBtn, false);
     });
   };
 
@@ -187,6 +188,8 @@ function createNodeDom(item) {
   if (isFolder) {
     const toggleBtn = document.createElement('button');
     toggleBtn.className = 'node-toggle-btn';
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    toggleBtn.setAttribute('aria-label', `Expand folder ${item.name}`);
     toggleBtn.innerHTML = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
         <polyline points="9 18 15 12 9 6"/>
@@ -208,6 +211,7 @@ function createNodeDom(item) {
   checkbox.type = 'checkbox';
   checkbox.className = 'node-checkbox';
   checkbox.setAttribute('data-id', item.id);
+  checkbox.setAttribute('aria-label', `Select ${item.name}`);
 
   // Sync initial checkbox state based on parent state if not set
   const parentId = parentMap[item.id];
@@ -273,6 +277,14 @@ function createNodeDom(item) {
   return nodeEl;
 }
 
+function updateToggleAria(toggleBtn, isExpanded) {
+  const row = toggleBtn.closest('.node-row');
+  const nameSpan = row ? row.querySelector('.node-name') : null;
+  const folderName = nameSpan ? nameSpan.innerText : 'folder';
+  toggleBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+  toggleBtn.setAttribute('aria-label', isExpanded ? `Collapse folder ${folderName}` : `Expand folder ${folderName}`);
+}
+
 async function handleToggleFolder(nodeEl, folderId, toggleBtn) {
   const childrenContainer = nodeEl.querySelector('.node-children');
   const targetFolderId = nodeEl.getAttribute('data-target-id') || folderId;
@@ -282,6 +294,7 @@ async function handleToggleFolder(nodeEl, folderId, toggleBtn) {
     toggleBtn.classList.remove('expanded');
     childrenContainer.classList.remove('visible');
     expandedFolders.delete(folderId);
+    updateToggleAria(toggleBtn, false);
   } else {
     // Expand
     await expandFolderNode(nodeEl, folderId, targetFolderId, toggleBtn);
@@ -293,6 +306,7 @@ async function expandFolderNode(nodeEl, folderId, targetFolderId, toggleBtn) {
   toggleBtn.classList.add('expanded');
   childrenContainer.classList.add('visible');
   expandedFolders.add(folderId);
+  updateToggleAria(toggleBtn, true);
 
   // If already loaded children, do not reload
   if (folderChildrenMap[folderId]) {
