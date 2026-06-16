@@ -937,11 +937,56 @@ select option {
   width: 24px;
 }
 
+.node-icon-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 10px;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
 .node-icon {
   width: 18px;
   height: 18px;
-  margin-right: 10px;
-  margin-left: 4px;
+}
+
+/* Shortcut Overlay Badge */
+.shortcut-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  background-color: var(--bg-secondary);
+  border: 1.5px solid var(--text-primary);
+  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.shortcut-badge svg {
+  width: 6px;
+  height: 6px;
+}
+
+/* Shortcut Name Tag */
+.node-shortcut-tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background-color: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-color);
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-left: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
 }
 
 .node-icon.folder {

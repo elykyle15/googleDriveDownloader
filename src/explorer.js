@@ -243,10 +243,23 @@ function createNodeDom(item) {
   labelEl.appendChild(checkmarkSpan);
   rowEl.appendChild(labelEl);
 
-  // Icon
-  const iconSpan = document.createElement('span');
-  iconSpan.innerHTML = isFolder ? folderSvg : fileSvg;
-  rowEl.appendChild(iconSpan.firstElementChild);
+  // Icon Wrapper
+  const iconWrapper = document.createElement('span');
+  iconWrapper.className = 'node-icon-wrapper';
+  iconWrapper.innerHTML = isFolder ? folderSvg : fileSvg;
+  
+  if (isShortcut) {
+    const shortcutBadge = document.createElement('span');
+    shortcutBadge.className = 'shortcut-badge';
+    shortcutBadge.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+        <line x1="7" y1="17" x2="17" y2="7"></line>
+        <polyline points="7 7 17 7 17 17"></polyline>
+      </svg>
+    `;
+    iconWrapper.appendChild(shortcutBadge);
+  }
+  rowEl.appendChild(iconWrapper);
 
   // File/Folder Name
   const nameSpan = document.createElement('span');
@@ -254,6 +267,13 @@ function createNodeDom(item) {
   nameSpan.innerText = item.name;
   nameSpan.title = item.name;
   rowEl.appendChild(nameSpan);
+
+  if (isShortcut) {
+    const shortcutTag = document.createElement('span');
+    shortcutTag.className = 'node-shortcut-tag';
+    shortcutTag.innerText = 'Shortcut';
+    rowEl.appendChild(shortcutTag);
+  }
 
   // Size
   if (!isFolder) {
