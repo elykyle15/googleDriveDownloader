@@ -106,7 +106,7 @@ The **Downloader** is used to browse files on Google Drive and selectively downl
 2. Click the **Sign in with Google** button.
 3. Your default web browser will open an authentication screen:
    * Select the Google account you added as a test user.
-   * A warning screen saying *"Google hasn't verified this app"* will appear (this is normal for custom private credentials). Click **Advanced** at the bottom, and then click **Go to Drive Downloader (unsafe)**.
+   * A warning screen saying *"Google hasn't verified this app"* will appear with a prominent blue **"Back to safety"** button (this is normal for custom private credentials). Do **not** click *"Back to safety"*. Instead, click **Advanced** at the bottom, and then click **Go to Drive Downloader (unsafe)** (or **Continue**) to proceed.
    * Click **Allow** on the permissions screen.
 4. Once your browser displays *"Authentication Successful!"*, you can close the browser tab. Return to the app, where the status pill in the bottom-left sidebar will change to a green **Connected**.
 
