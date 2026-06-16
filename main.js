@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -25,11 +25,45 @@ class ConfigManager {
     this.config = this.load();
   }
 
+  encrypt(str) {
+    if (!str) return '';
+    if (!safeStorage.isEncryptionAvailable()) return str;
+    try {
+      const encryptedBuffer = safeStorage.encryptString(str);
+      return encryptedBuffer.toString('base64');
+    } catch (err) {
+      console.error('Encryption failed:', err);
+      return str;
+    }
+  }
+
+  decrypt(str) {
+    if (!str) return '';
+    if (!safeStorage.isEncryptionAvailable()) return str;
+    try {
+      const buffer = Buffer.from(str, 'base64');
+      return safeStorage.decryptString(buffer);
+    } catch (err) {
+      // Fallback for legacy configs containing plaintext credentials
+      return str;
+    }
+  }
+
   load() {
     try {
       if (fs.existsSync(this.configPath)) {
         const data = fs.readFileSync(this.configPath, 'utf8');
-        return { ...this.defaultConfig, ...JSON.parse(data) };
+        const parsed = JSON.parse(data);
+        
+        // Decrypt sensitive fields
+        if (parsed.clientSecret) {
+          parsed.clientSecret = this.decrypt(parsed.clientSecret);
+        }
+        if (parsed.refreshToken) {
+          parsed.refreshToken = this.decrypt(parsed.refreshToken);
+        }
+        
+        return { ...this.defaultConfig, ...parsed };
       }
     } catch (err) {
       console.error('Failed to load config, using defaults:', err);
@@ -43,7 +77,20 @@ class ConfigManager {
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      fs.writeFileSync(this.configPath, JSON.stringify(this.config, null, 2), 'utf8');
+
+      // Clone config to avoid encrypting the in-memory values permanently
+      const configToSave = { ...this.config };
+      
+      // Encrypt sensitive fields before saving
+      if (configToSave.clientSecret) {
+        configToSave.clientSecret = this.encrypt(configToSave.clientSecret);
+      }
+      if (configToSave.refreshToken) {
+        configToSave.refreshToken = this.encrypt(configToSave.refreshToken);
+      }
+
+      // Write config to disk with 0o600 permissions (read/write for owner only)
+      fs.writeFileSync(this.configPath, JSON.stringify(configToSave, null, 2), { encoding: 'utf8', mode: 0o600 });
     } catch (err) {
       console.error('Failed to save config:', err);
     }
@@ -249,6 +296,26 @@ ipcMain.handle('start-oauth', async () => {
   const stateToken = crypto.randomBytes(32).toString('hex');
 
   return new Promise((resolve, reject) => {
+    // 5-minute timeout to clean up hanging OAuth server
+    const serverTimeout = setTimeout(() => {
+      if (activeOAuthServer) {
+        activeOAuthServer.close();
+        activeOAuthServer = null;
+        console.warn('OAuth authentication server timed out and closed.');
+        wrappedReject(new Error('Authentication timed out. Please try again.'));
+      }
+    }, 5 * 60 * 1000);
+
+    const wrappedResolve = (value) => {
+      clearTimeout(serverTimeout);
+      resolve(value);
+    };
+
+    const wrappedReject = (err) => {
+      clearTimeout(serverTimeout);
+      reject(err);
+    };
+
     activeOAuthServer = http.createServer(async (req, res) => {
       try {
         const parsedUrl = url.parse(req.url, true);
@@ -259,7 +326,7 @@ ipcMain.handle('start-oauth', async () => {
           if (!code) {
             res.writeHead(400, { 'Content-Type': 'text/plain' });
             res.end('Missing auth code.');
-            reject(new Error('OAuth code not found in callback.'));
+            wrappedReject(new Error('OAuth code not found in callback.'));
             activeOAuthServer.close();
             activeOAuthServer = null;
             return;
@@ -268,7 +335,7 @@ ipcMain.handle('start-oauth', async () => {
           if (returnedState !== stateToken) {
             res.writeHead(400, { 'Content-Type': 'text/plain' });
             res.end('Invalid state parameter. CSRF attempt detected.');
-            reject(new Error('CSRF state mismatch.'));
+            wrappedReject(new Error('CSRF state mismatch.'));
             activeOAuthServer.close();
             activeOAuthServer = null;
             return;
@@ -285,7 +352,7 @@ ipcMain.handle('start-oauth', async () => {
             if (!existing) {
               res.writeHead(400, { 'Content-Type': 'text/plain' });
               res.end('No refresh token returned by Google. Please revoke app access in your Google Account and try again.');
-              reject(new Error('No refresh token returned by Google.'));
+              wrappedReject(new Error('No refresh token returned by Google.'));
               activeOAuthServer.close();
               activeOAuthServer = null;
               return;
@@ -305,24 +372,28 @@ ipcMain.handle('start-oauth', async () => {
             </html>
           `);
 
-          resolve({ success: true });
+          wrappedResolve({ success: true });
           setTimeout(() => {
-            activeOAuthServer.close();
-            activeOAuthServer = null;
+            if (activeOAuthServer) {
+              activeOAuthServer.close();
+              activeOAuthServer = null;
+            }
           }, 1000);
         }
       } catch (err) {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
         res.end('Error during authentication callback: ' + err.message);
-        reject(err);
-        activeOAuthServer.close();
-        activeOAuthServer = null;
+        wrappedReject(err);
+        if (activeOAuthServer) {
+          activeOAuthServer.close();
+          activeOAuthServer = null;
+        }
       }
     });
 
     activeOAuthServer.listen(0, '127.0.0.1', (err) => {
       if (err) {
-        reject(err);
+        wrappedReject(err);
       } else {
         const port = activeOAuthServer.address().port;
         const redirectUri = `http://127.0.0.1:${port}`;
