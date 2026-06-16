@@ -136,9 +136,10 @@ The **Drive Lister** tab allows you to recursively scan any Google Drive folder 
 
 ### How to Scan and Export:
 1. Go to the **Drive Lister** tab in the sidebar.
-2. In the **Target Folder ID or Shared Drive ID** input field, enter the ID of the folder or Shared Drive you wish to catalog. Leave it blank or type `root` to catalog your entire My Drive.
-3. Click the **Start Scan** button.
-4. **Select CSV Save Location**: A system dialog will pop open immediately. Choose the folder and filename (e.g. `my_drive_inventory.csv`) on your computer where you want the spreadsheet saved, and click **Save**.
+2. Select one of the targeting tabs:
+   * **Custom ID**: Paste a specific Google Shared Drive ID or Folder ID (leave blank or enter `root` to catalog your personal "My Drive"). Click **Start Scan**.
+   * **My Shared Drives**: Select from a dynamically loaded dropdown list of Shared Drives your account has access to. Click **Start Scan Selected Drive**.
+3. **Select CSV Save Location**: A system dialog will pop open immediately. Choose the folder and filename (e.g. `my_drive_inventory.csv`) on your computer where you want the spreadsheet saved, and click **Save**.
 5. **Monitor Progress**: The scan begins streaming results directly to your disk. You will see real-time updates:
    * **Items found**: Total files and folders crawled.
    * **Folders Scanned**: Total directories visited.

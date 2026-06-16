@@ -9,6 +9,14 @@ const listerOverallBar = document.getElementById('lister-overall-bar');
 const listerFilesCount = document.getElementById('lister-files-count');
 const listerStatusText = document.getElementById('lister-status-text');
 
+// New selector components
+const listerTabToggleCustom = document.getElementById('lister-tab-toggle-custom');
+const listerTabToggleList = document.getElementById('lister-tab-toggle-list');
+const listerFormCustomId = document.getElementById('lister-form-custom-id');
+const listerFormListSelect = document.getElementById('lister-form-list-select');
+const listerDriveListSelect = document.getElementById('lister-drive-list-select');
+const btnStartListerScanList = document.getElementById('btn-start-lister-scan-list');
+
 // Nav tabs control access
 const navConnect = document.querySelector('[data-tab="connect"]');
 const navExplorer = document.querySelector('[data-tab="explorer"]');
@@ -19,14 +27,48 @@ const navLister = document.querySelector('[data-tab="lister"]');
 // --- EXPORTED FUNCTIONS ---
 
 export function initListerController(onNavigateTabCallback) {
-  // Start scan click handler
+  // Setup tab toggles for selector form
+  listerTabToggleCustom.addEventListener('click', () => {
+    listerTabToggleCustom.classList.add('active');
+    listerTabToggleList.classList.remove('active');
+    listerFormCustomId.classList.remove('hidden');
+    listerFormListSelect.classList.add('hidden');
+  });
+
+  listerTabToggleList.addEventListener('click', () => {
+    listerTabToggleList.classList.add('active');
+    listerTabToggleCustom.classList.remove('active');
+    listerFormCustomId.classList.add('hidden');
+    listerFormListSelect.classList.remove('hidden');
+    loadListerSharedDrivesDropdown();
+  });
+
+  // Start scan (custom ID input) click handler
   btnStartListerScan.addEventListener('click', async () => {
     const value = listerIdInput.value.trim();
     // Default empty to 'root' (My Drive)
     const targetId = value === '' ? 'root' : value;
     
     btnStartListerScan.disabled = true;
+    btnStartListerScanList.disabled = true;
     
+    try {
+      await window.api.startListerScan(targetId);
+    } catch (err) {
+      console.error('Scan trigger failed:', err);
+      alert('Failed to start scan: ' + err.message);
+      resetListerUI();
+    }
+  });
+
+  // Start scan (dropdown selection) click handler
+  btnStartListerScanList.addEventListener('click', async () => {
+    const targetId = listerDriveListSelect.value;
+    if (!targetId) return;
+
+    btnStartListerScan.disabled = true;
+    btnStartListerScanList.disabled = true;
+
     try {
       await window.api.startListerScan(targetId);
     } catch (err) {
@@ -86,6 +128,7 @@ export function initListerController(onNavigateTabCallback) {
     btnCancelListerScan.disabled = true;
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
+    btnStartListerScanList.disabled = false;
   });
 
   // 5. Scan Cancelled
@@ -96,6 +139,7 @@ export function initListerController(onNavigateTabCallback) {
     btnCancelListerScan.disabled = true;
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
+    btnStartListerScanList.disabled = false;
   });
 
   // 6. Save Cancelled (User dismissed the file save dialog)
@@ -106,6 +150,7 @@ export function initListerController(onNavigateTabCallback) {
     btnCancelListerScan.disabled = true;
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
+    btnStartListerScanList.disabled = false;
   });
 
   // 7. Scan Empty (Nothing found)
@@ -116,6 +161,7 @@ export function initListerController(onNavigateTabCallback) {
     btnCancelListerScan.disabled = true;
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
+    btnStartListerScanList.disabled = false;
   });
 
   // 8. Scan Error
@@ -126,12 +172,38 @@ export function initListerController(onNavigateTabCallback) {
     btnCancelListerScan.disabled = true;
     setNavigationLocked(false);
     btnStartListerScan.disabled = false;
+    btnStartListerScanList.disabled = false;
     alert('Scan failed: ' + message);
   });
 }
 
+async function loadListerSharedDrivesDropdown() {
+  listerDriveListSelect.innerHTML = `<option value="" disabled selected>Loading Shared Drives...</option>`;
+  btnStartListerScanList.setAttribute('disabled', 'true');
+  
+  try {
+    const sharedDrives = await window.api.listSharedDrives();
+    
+    if (sharedDrives.length === 0) {
+      listerDriveListSelect.innerHTML = `<option value="" disabled>No Shared Drives found</option>`;
+      btnStartListerScanList.setAttribute('disabled', 'true');
+    } else {
+      const escapeHtml = (str) => str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+      listerDriveListSelect.innerHTML = sharedDrives.map(drive => 
+        `<option value="${drive.id}">${escapeHtml(drive.name)}</option>`
+      ).join('');
+      btnStartListerScanList.removeAttribute('disabled');
+    }
+  } catch (err) {
+    console.error('Failed to load shared drives in lister:', err);
+    listerDriveListSelect.innerHTML = `<option value="" disabled>Failed to load Shared Drives</option>`;
+    btnStartListerScanList.setAttribute('disabled', 'true');
+  }
+}
+
 function resetListerUI() {
   btnStartListerScan.disabled = false;
+  btnStartListerScanList.disabled = false;
   btnCancelListerScan.disabled = true;
   setNavigationLocked(false);
 }
@@ -142,6 +214,9 @@ function setNavigationLocked(isLocked) {
     navExplorer.setAttribute('disabled', 'true');
     navDownloads.setAttribute('disabled', 'true');
     navSettings.setAttribute('disabled', 'true');
+    listerTabToggleCustom.setAttribute('disabled', 'true');
+    listerTabToggleList.setAttribute('disabled', 'true');
+    listerDriveListSelect.setAttribute('disabled', 'true');
   } else {
     navConnect.removeAttribute('disabled');
     
@@ -153,5 +228,8 @@ function setNavigationLocked(isLocked) {
     
     navDownloads.removeAttribute('disabled');
     navSettings.removeAttribute('disabled');
+    listerTabToggleCustom.removeAttribute('disabled');
+    listerTabToggleList.removeAttribute('disabled');
+    listerDriveListSelect.removeAttribute('disabled');
   }
 }

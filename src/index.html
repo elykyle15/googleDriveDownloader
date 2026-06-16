@@ -461,13 +461,36 @@
               <p class="card-subtitle">Select the target drive/folder to scan, then click "Start Scan".</p>
             </div>
 
-            <div class="form-group" style="margin-top: 16px;">
-              <label for="lister-id-input">Target Folder ID or Shared Drive ID</label>
-              <div class="input-with-button">
-                <input type="text" id="lister-id-input" placeholder="e.g. root (My Drive) or custom folder/drive ID" autocomplete="off">
-                <button class="btn btn-accent" id="btn-start-lister-scan">Start Scan</button>
+            <div class="tabs-slider-container">
+              <div class="tabs-slider">
+                <button class="slider-tab active" id="lister-tab-toggle-custom">Custom ID</button>
+                <button class="slider-tab" id="lister-tab-toggle-list">My Shared Drives</button>
               </div>
-              <small class="form-help">Enter a Folder ID, Shared Drive ID, or leave blank/enter "root" for My Drive.</small>
+            </div>
+
+            <!-- Custom ID Input Form -->
+            <div class="selector-form active" id="lister-form-custom-id">
+              <div class="form-group">
+                <label for="lister-id-input">Target Folder ID or Shared Drive ID</label>
+                <div class="input-with-button">
+                  <input type="text" id="lister-id-input" placeholder="e.g. root (My Drive) or custom folder/drive ID" autocomplete="off">
+                  <button class="btn btn-accent" id="btn-start-lister-scan">Start Scan</button>
+                </div>
+                <small class="form-help">Enter a Folder ID, Shared Drive ID, or leave blank/enter "root" for My Drive.</small>
+              </div>
+            </div>
+
+            <!-- List Dropdown Form -->
+            <div class="selector-form hidden" id="lister-form-list-select">
+              <div class="form-group">
+                <label for="lister-drive-list-select">Select Shared Drive</label>
+                <div class="select-wrapper">
+                  <select id="lister-drive-list-select">
+                    <option value="" disabled selected>Loading Shared Drives...</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-accent w-full" id="btn-start-lister-scan-list" disabled>Start Scan Selected Drive</button>
             </div>
           </div>
         </div>
