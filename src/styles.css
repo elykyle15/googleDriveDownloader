@@ -1099,6 +1099,7 @@ select option {
 
 .download-status-card {
   padding: 24px;
+  flex-shrink: 0;
 }
 
 .download-header-row {
@@ -1144,6 +1145,8 @@ select option {
 
 /* Queue List Container */
 .queue-card {
+  display: flex;
+  flex-direction: column;
   padding: 0;
   overflow: hidden;
   flex-grow: 1;
@@ -1152,7 +1155,7 @@ select option {
 
 .queue-header {
   display: grid;
-  grid-template-columns: 3fr 1fr 1fr;
+  grid-template-columns: 3fr 1fr 1.2fr 1.4fr;
   padding: 14px 24px;
   border-bottom: 1px solid var(--border-color);
   font-size: 12px;
@@ -1161,6 +1164,7 @@ select option {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   background-color: rgba(255, 255, 255, 0.01);
+  flex-shrink: 0;
 }
 
 .queue-list {
@@ -1170,7 +1174,7 @@ select option {
 
 .queue-item {
   display: grid;
-  grid-template-columns: 3fr 1fr 1fr;
+  grid-template-columns: 3fr 1fr 1.2fr 1.4fr;
   align-items: center;
   padding: 12px 24px;
   border-bottom: 1px solid var(--border-color);
@@ -1196,6 +1200,183 @@ select option {
 
 .queue-item-status {
   font-weight: 600;
+}
+
+.queue-header-actions {
+  text-align: center;
+}
+
+.queue-item-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+}
+
+.btn-action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background-color: rgba(255, 255, 255, 0.02);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.btn-action-icon:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn-action-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-action-icon.copied {
+  border-color: rgba(16, 185, 129, 0.3);
+  background-color: rgba(16, 185, 129, 0.05);
+}
+
+.queue-item-name-container {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.queue-item-error {
+  display: none;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--color-error);
+  font-size: 11px;
+  margin-top: 4px;
+  font-weight: 500;
+  white-space: normal;
+  word-break: break-all;
+  line-height: 1.4;
+}
+
+.queue-item-error.visible {
+  display: flex;
+}
+
+.queue-item-error svg.err-icon {
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.queue-filter-bar {
+  display: flex;
+  gap: 8px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: rgba(255, 255, 255, 0.005);
+  overflow-x: auto;
+  overflow-y: hidden; /* Prevent vertical scrolling and scrollbar layout shifts */
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+  flex-shrink: 0;
+}
+
+.queue-filter-bar::-webkit-scrollbar {
+  display: none; /* Hide scrollbar for Chrome, Safari and Opera */
+}
+
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border-color);
+  background-color: rgba(255, 255, 255, 0.02);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  line-height: 1;
+}
+
+.filter-pill:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.filter-pill.active {
+  background-color: rgba(99, 102, 241, 0.15);
+  color: #a5b4fc;
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.filter-pill:focus {
+  outline: none;
+}
+
+.filter-pill:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.filter-pill.active .filter-count {
+  background-color: rgba(99, 102, 241, 0.25);
+  color: #a5b4fc;
+}
+
+.status-badge-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-error-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--color-error);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.btn-error-info:hover {
+  background-color: rgba(239, 68, 68, 0.2);
+  transform: scale(1.1);
+}
+
+.btn-error-info svg {
+  width: 12px;
+  height: 12px;
 }
 
 .status-badge {

@@ -459,7 +459,7 @@ async function queryFolderContents(drive, parentId) {
     const response = await drive.files.list({
       q: `'${safeParentId}' in parents and trashed = false`,
       pageSize: 1000,
-      fields: 'nextPageToken, files(id, name, mimeType, size, exportLinks, shortcutDetails)',
+      fields: 'nextPageToken, files(id, name, mimeType, size, exportLinks, shortcutDetails, modifiedTime, md5Checksum)',
       supportsAllDrives: true,
       includeItemsFromAllDrives: true,
       pageToken: pageToken
@@ -568,6 +568,19 @@ ipcMain.handle('select-credentials-json', async () => {
   }
 });
 
+ipcMain.handle('save-csv-file', async (event, { defaultName, csvContent }) => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: 'Save Download Report CSV',
+    defaultPath: path.join(app.getPath('downloads'), defaultName),
+    filters: [{ name: 'CSV Files', extensions: ['csv'] }]
+  });
+  if (result.canceled || !result.filePath) {
+    return { canceled: true };
+  }
+  fs.writeFileSync(result.filePath, csvContent, 'utf8');
+  return { success: true, filePath: result.filePath };
+});
+
 // 5. Download pipeline
 ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
   if (currentDownloadTask) {
@@ -621,12 +634,15 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           const targetId = item.shortcutDetails ? item.shortcutDetails.targetId : item.id;
           filesToDownload.push({
             id: targetId,
+            parentId: folderId,
             name: item.name,
             mimeType: 'application/vnd.google-apps.shortcut',
             size: 0,
             exportLinks: null,
             isShortcut: false,
-            relativePath: path.join(currentRelPath, sanitizeFilename(item.name))
+            relativePath: path.join(currentRelPath, sanitizeFilename(item.name)),
+            modifiedTime: item.modifiedTime,
+            md5Checksum: item.md5Checksum
           });
           mainWindow.webContents.send('download-scan-progress', filesToDownload.length);
           continue;
@@ -668,12 +684,15 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
         } else {
           filesToDownload.push({
             id: targetId,
+            parentId: folderId,
             name: item.name,
             mimeType: isShortcut ? targetMimeType : item.mimeType,
             size: isShortcut ? 0 : parseInt(item.size || 0, 10),
             exportLinks: isShortcut ? null : item.exportLinks,
             isShortcut: isShortcut,
-            relativePath
+            relativePath,
+            modifiedTime: item.modifiedTime,
+            md5Checksum: item.md5Checksum
           });
           mainWindow.webContents.send('download-scan-progress', filesToDownload.length);
         }
@@ -707,12 +726,14 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           const targetMeta = await executeWithRetry(async () => {
             return await drive.files.get({
               fileId: file.id,
-              fields: 'size, exportLinks',
+              fields: 'size, exportLinks, modifiedTime, md5Checksum',
               supportsAllDrives: true
             });
           }, 3, 1000);
           file.size = parseInt(targetMeta.data.size || 0, 10);
           file.exportLinks = targetMeta.data.exportLinks;
+          file.modifiedTime = targetMeta.data.modifiedTime;
+          file.md5Checksum = targetMeta.data.md5Checksum;
         } catch (metaErr) {
           console.error(`Failed to fetch metadata for shortcut target ${file.id}:`, metaErr);
         }
@@ -722,7 +743,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
       const tmpPath = targetLocalPath + '.tmp';
       
       // Resume / Skip Check:
-      // If file already exists locally and matches Google Drive file size (or is non-empty for Workspace exports/cloud-only shortcuts), skip it.
+      // If file already exists locally, compare its size and modification time with Google Drive.
       let shouldSkip = false;
       if (fs.existsSync(targetLocalPath)) {
         const isWorkspace = workspaceMimeTypes[file.mimeType] !== undefined;
@@ -731,12 +752,23 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
                                   workspaceMimeTypes[file.mimeType] === undefined;
         try {
           const stats = fs.statSync(targetLocalPath);
+          
+          let mtimeMatches = false;
+          if (file.modifiedTime) {
+            const driveMtime = new Date(file.modifiedTime).getTime();
+            const localMtime = stats.mtime.getTime();
+            // Compare within 2 seconds to account for filesystem precision differences (e.g. FAT/exFAT)
+            mtimeMatches = Math.abs(localMtime - driveMtime) < 2000;
+          }
+
           if (isWorkspace || isGoogleCloudOnly) {
-            if (stats.size > 0) {
+            // Workspace files & cloud-only shortcuts: skip if they exist (size > 0) AND modification times match
+            if (stats.size > 0 && mtimeMatches) {
               shouldSkip = true;
             }
           } else {
-            if (stats.size === file.size) {
+            // Regular files: skip if size matches AND modification times match
+            if (stats.size === file.size && mtimeMatches) {
               shouldSkip = true;
             }
           }
@@ -748,6 +780,8 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
       if (shouldSkip) {
         mainWindow.webContents.send('download-file-start', {
           index: i,
+          id: file.id,
+          parentId: file.parentId,
           name: file.name,
           size: file.size,
           relativePath: file.relativePath
@@ -774,6 +808,8 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
         // Notify UI of active file download
         mainWindow.webContents.send('download-file-start', {
           index: i,
+          id: file.id,
+          parentId: file.parentId,
           name: file.name,
           size: file.size,
           relativePath: file.relativePath
@@ -791,6 +827,14 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           }
 
           fs.renameSync(tmpPath, targetLocalPath);
+          if (file.modifiedTime) {
+            try {
+              const driveMtime = new Date(file.modifiedTime);
+              fs.utimesSync(targetLocalPath, driveMtime, driveMtime);
+            } catch (utimesErr) {
+              console.error(`Failed to set modification time for ${targetLocalPath}:`, utimesErr);
+            }
+          }
           mainWindow.webContents.send('download-file-complete', {
             index: i,
             success: true
@@ -812,6 +856,8 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
       // Notify UI of active file download
       mainWindow.webContents.send('download-file-start', {
         index: i,
+        id: file.id,
+        parentId: file.parentId,
         name: file.name,
         size: file.size,
         relativePath: file.relativePath
@@ -909,6 +955,14 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           }
 
           fs.renameSync(tmpPath, targetLocalPath);
+          if (file.modifiedTime) {
+            try {
+              const driveMtime = new Date(file.modifiedTime);
+              fs.utimesSync(targetLocalPath, driveMtime, driveMtime);
+            } catch (utimesErr) {
+              console.error(`Failed to set modification time for ${targetLocalPath}:`, utimesErr);
+            }
+          }
         }, 3, 1000);
 
         mainWindow.webContents.send('download-file-complete', {

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   // Local I/O Directory Chooser
   selectDownloadDir: () => ipcRenderer.invoke('select-download-dir'),
   selectCredentialsJson: () => ipcRenderer.invoke('select-credentials-json'),
+  saveCSVFile: (defaultName, csvContent) => ipcRenderer.invoke('save-csv-file', { defaultName, csvContent }),
 
   // Downloader Controls
   startDownload: (rootId, selectionMap) => ipcRenderer.invoke('start-download', { rootId, selectionMap }),
