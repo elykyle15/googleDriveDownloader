@@ -92,6 +92,8 @@ Before using the downloader or lister, you need to plug in your downloaded crede
    * Customize other settings as desired:
      * **Organize downloads in timestamped folders**: If enabled, every download creates a fresh subfolder (e.g. `2026-06-11_22-48-11/DriveName`). If disabled (recommended), files sync directly to `[Save Folder]/DriveName`, which enables resuming interrupted downloads and performing quick incremental updates.
      * **Save shortcuts as link files (.url)**: Toggle whether Google Drive shortcuts are downloaded as `.url` web shortcuts or resolved to retrieve the actual target files.
+     * **Append Document ID for duplicate names in the same directory** *(Always On)*: Automatically appends the Google Drive ID (e.g. `Report_1A2b3C4d.docx`) whenever multiple files or folders in the same Drive directory resolve to the same local name, preventing overwrites and folder collisions.
+       * **Append Document ID to all downloaded files and folders**: Optional sub-setting (off by default) that appends the Google Drive ID to every downloaded file and subfolder while keeping the top-level root folder name plain.
      * **Google Workspace Export Formats**: Choose export formats (e.g. PDF, Word, Excel, PowerPoint, PNG) for Google Docs, Sheets, Slides, and Drawings.
 5. Click the blue **Save All Settings** button at the bottom right. A success toast will appear confirming your settings are saved.
 

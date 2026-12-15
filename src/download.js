@@ -127,10 +127,12 @@ export function initDownloadController(onNavigateTabCallback) {
     fileDownloadedBytes[file.index] = 0;
 
     // Save in state array
+    const displayFileName = file.localName || file.name;
     downloadQueueItems[file.index] = {
       id: file.id,
       parentId: file.parentId,
       name: file.name,
+      localName: displayFileName,
       size: file.size,
       relativePath: file.relativePath,
       status: 'Downloading',
@@ -152,7 +154,7 @@ export function initDownloadController(onNavigateTabCallback) {
         <span class="status-badge downloading">Downloading</span>
       </div>
       <div class="queue-item-actions">
-        <button class="btn-action-icon copy-btn" title="Copy File Name" data-name="${escapeHtml(file.name)}">
+        <button class="btn-action-icon copy-btn" title="Copy File Name" data-name="${escapeHtml(displayFileName)}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
             <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
@@ -179,7 +181,7 @@ export function initDownloadController(onNavigateTabCallback) {
     // Smooth scroll down to current item
     itemEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     
-    progressStatus.innerText = `Downloading: ${file.name}`;
+    progressStatus.innerText = `Downloading: ${displayFileName}`;
     progressDetail.innerText = `File ${file.index + 1} of ${totalFiles}`;
   });
 

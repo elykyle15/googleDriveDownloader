@@ -39,6 +39,8 @@ const settingsExportSlides = document.getElementById('settings-export-slides');
 const settingsExportDrawings = document.getElementById('settings-export-drawings');
 const settingsUseTimestamp = document.getElementById('settings-use-timestamp');
 const settingsShortcutLinkOnly = document.getElementById('settings-shortcut-link-only');
+const settingsAppendIdDuplicates = document.getElementById('settings-append-id-duplicates');
+const settingsAppendIdAll = document.getElementById('settings-append-id-all');
 const btnSaveSettings = document.getElementById('btn-save-settings');
 const toastSaveSuccess = document.getElementById('settings-save-success');
 const toastSaveError = document.getElementById('settings-save-error');
@@ -142,7 +144,8 @@ export async function initAuthAndSettings(onExploreCallback) {
       exportFormatSlides: settingsExportSlides.value,
       exportFormatDrawings: settingsExportDrawings.value,
       useTimestampFolders: settingsUseTimestamp.checked,
-      shortcutLinkOnly: settingsShortcutLinkOnly.checked
+      shortcutLinkOnly: settingsShortcutLinkOnly.checked,
+      appendDocIdToAll: settingsAppendIdAll.checked
     };
 
     try {
@@ -213,6 +216,13 @@ export async function refreshConfig() {
   settingsExportDrawings.value = appConfig.exportFormatDrawings || 'png';
   settingsUseTimestamp.checked = appConfig.useTimestampFolders === true;
   settingsShortcutLinkOnly.checked = appConfig.shortcutLinkOnly === true;
+  if (settingsAppendIdDuplicates) {
+    settingsAppendIdDuplicates.checked = true;
+    settingsAppendIdDuplicates.disabled = true;
+  }
+  if (settingsAppendIdAll) {
+    settingsAppendIdAll.checked = appConfig.appendDocIdToAll === true;
+  }
 
   // Update Explorer status save destination
   explorerDestPath.innerText = appConfig.downloadPath || 'Not configured';

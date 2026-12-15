@@ -846,8 +846,62 @@ select option {
   transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.custom-checkbox:hover input ~ .checkmark {
+.custom-checkbox:hover input:not(:disabled) ~ .checkmark {
   border-color: rgba(255, 255, 255, 0.4);
+}
+
+.custom-checkbox:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.custom-checkbox input:disabled {
+  cursor: not-allowed;
+}
+
+.custom-checkbox input:disabled ~ .checkmark {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.custom-checkbox input:disabled ~ .checkbox-label {
+  color: var(--text-secondary);
+}
+
+.settings-checkbox-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-primary);
+}
+
+.setting-locked-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #a5b4fc;
+  background-color: rgba(99, 102, 241, 0.12);
+  border: 1px solid rgba(99, 102, 241, 0.28);
+}
+
+.settings-sub-option {
+  margin-left: 7px;
+  margin-top: 10px;
+  padding-left: 21px;
+  padding-top: 4px;
+  padding-bottom: 2px;
+  border-left: 2px solid rgba(99, 102, 241, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .custom-checkbox input:checked ~ .checkmark {

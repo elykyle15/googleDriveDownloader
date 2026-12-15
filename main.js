@@ -20,7 +20,8 @@ class ConfigManager {
       exportFormatDrawings: 'png',
       downloadPath: path.join(app.getPath('downloads'), 'GoogleDriveDownloads'),
       useTimestampFolders: false,
-      shortcutLinkOnly: false
+      shortcutLinkOnly: false,
+      appendDocIdToAll: false
     };
     this.config = this.load();
   }
@@ -199,39 +200,157 @@ const workspaceMimeTypes = {
 };
 
 function sanitizeFilename(name) {
-  return name.replace(/[\\/:*?"<>|]/g, '_');
+  const cleaned = String(name ?? '').replace(/[\\/:*?"<>|]/g, '_');
+  if (cleaned === '.' || cleaned === '..') {
+    return '_'.repeat(cleaned.length);
+  }
+  return cleaned || '_';
 }
 
-function getExportFilePath(localDirPath, relativePath, mimeType, config) {
-  const relativeDir = path.dirname(relativePath);
-  const fileName = path.basename(relativePath);
-  const cleanName = sanitizeFilename(fileName);
-  
-  let finalFileName = cleanName;
-  
-  const isGoogleCloudOnly = mimeType.startsWith('application/vnd.google-apps.') &&
-                            mimeType !== 'application/vnd.google-apps.folder' &&
-                            workspaceMimeTypes[mimeType] === undefined;
+function isGoogleCloudOnlyMime(mimeType) {
+  const safeMime = mimeType || '';
+  return safeMime.startsWith('application/vnd.google-apps.') &&
+         safeMime !== 'application/vnd.google-apps.folder' &&
+         workspaceMimeTypes[safeMime] === undefined;
+}
 
-  if (isGoogleCloudOnly) {
-    finalFileName = `${cleanName}.url`;
-  } else if (mimeType === 'application/vnd.google-apps.document') {
-    const ext = config.exportFormatDocs || 'docx';
-    finalFileName = `${cleanName}.${ext}`;
-  } else if (mimeType === 'application/vnd.google-apps.spreadsheet') {
-    const ext = config.exportFormatSheets || 'xlsx';
-    finalFileName = `${cleanName}.${ext}`;
-  } else if (mimeType === 'application/vnd.google-apps.presentation') {
-    const ext = config.exportFormatSlides || 'pptx';
-    finalFileName = `${cleanName}.${ext}`;
-  } else if (mimeType === 'application/vnd.google-apps.drawing') {
-    const ext = config.exportFormatDrawings || 'png';
-    finalFileName = `${cleanName}.${ext}`;
+function getBaseLocalName(rawName, effectiveMimeType, isFolder, config) {
+  const cleanName = sanitizeFilename(rawName);
+  if (isFolder) {
+    return cleanName;
   }
-  
-  const finalPath = path.join(localDirPath, relativeDir, finalFileName);
+
+  const safeMime = effectiveMimeType || '';
+  if (isGoogleCloudOnlyMime(safeMime)) {
+    return `${cleanName}.url`;
+  } else if (safeMime === 'application/vnd.google-apps.document') {
+    const ext = config.exportFormatDocs || 'docx';
+    return `${cleanName}.${ext}`;
+  } else if (safeMime === 'application/vnd.google-apps.spreadsheet') {
+    const ext = config.exportFormatSheets || 'xlsx';
+    return `${cleanName}.${ext}`;
+  } else if (safeMime === 'application/vnd.google-apps.presentation') {
+    const ext = config.exportFormatSlides || 'pptx';
+    return `${cleanName}.${ext}`;
+  } else if (safeMime === 'application/vnd.google-apps.drawing') {
+    const ext = config.exportFormatDrawings || 'png';
+    return `${cleanName}.${ext}`;
+  }
+
+  return cleanName;
+}
+
+function appendIdToLocalName(baseLocalName, id, isFolder) {
+  const safeId = sanitizeFilename(String(id));
+  if (isFolder) {
+    return `${baseLocalName}_${safeId}`;
+  }
+  const ext = path.extname(baseLocalName);
+  if (ext && ext.length > 1) {
+    const stem = baseLocalName.slice(0, -ext.length);
+    return `${stem}_${safeId}${ext}`;
+  }
+  return `${baseLocalName}_${safeId}`;
+}
+
+function resolveDirectoryItems(contents, config) {
+  const shortcutLinkOnly = config.shortcutLinkOnly === true;
+  const appendToAll = config.appendDocIdToAll === true;
+
+  const metaList = contents.map((item) => {
+    const isShortcut = item.mimeType === 'application/vnd.google-apps.shortcut';
+    const targetId = (isShortcut && item.shortcutDetails && item.shortcutDetails.targetId)
+      ? item.shortcutDetails.targetId
+      : item.id;
+    const targetMimeType = (isShortcut && item.shortcutDetails && item.shortcutDetails.targetMimeType)
+      ? item.shortcutDetails.targetMimeType
+      : null;
+
+    let effectiveMimeType;
+    if (isShortcut && shortcutLinkOnly) {
+      effectiveMimeType = 'application/vnd.google-apps.shortcut';
+    } else if (isShortcut) {
+      effectiveMimeType = targetMimeType || item.mimeType || '';
+    } else {
+      effectiveMimeType = item.mimeType || '';
+    }
+
+    const isFolder = !(isShortcut && shortcutLinkOnly) && effectiveMimeType === 'application/vnd.google-apps.folder';
+    const baseLocalName = getBaseLocalName(item.name, effectiveMimeType, isFolder, config);
+    const collisionKey = baseLocalName.toLowerCase();
+
+    return {
+      item,
+      isShortcut,
+      targetId,
+      targetMimeType,
+      effectiveMimeType,
+      isFolder,
+      baseLocalName,
+      collisionKey
+    };
+  });
+
+  const nameCounts = new Map();
+  const targetCountsInGroup = new Map();
+
+  for (const entry of metaList) {
+    nameCounts.set(entry.collisionKey, (nameCounts.get(entry.collisionKey) || 0) + 1);
+    const groupTargetKey = `${entry.collisionKey}::${entry.targetId}`;
+    targetCountsInGroup.set(groupTargetKey, (targetCountsInGroup.get(groupTargetKey) || 0) + 1);
+  }
+
+  for (const entry of metaList) {
+    const hasNameCollision = (nameCounts.get(entry.collisionKey) || 0) > 1;
+    const groupTargetKey = `${entry.collisionKey}::${entry.targetId}`;
+    const hasSameTargetCollision = (targetCountsInGroup.get(groupTargetKey) || 0) > 1;
+
+    // Prefer target document/folder ID; fall back to shortcut's own ID if same-named items in one folder target the exact same item
+    const chosenId = (entry.isShortcut && hasSameTargetCollision) ? entry.item.id : entry.targetId;
+    entry.chosenId = chosenId;
+    entry.appendedId = false;
+
+    if (appendToAll || hasNameCollision) {
+      entry.finalLocalName = appendIdToLocalName(entry.baseLocalName, chosenId, entry.isFolder);
+      entry.appendedId = true;
+    } else {
+      entry.finalLocalName = entry.baseLocalName;
+    }
+  }
+
+  // Secondary pass: handle rare cases where an ID-appended filename matches another literal filename in the same folder
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const finalNameCounts = new Map();
+    for (const entry of metaList) {
+      const finalKey = entry.finalLocalName.toLowerCase();
+      finalNameCounts.set(finalKey, (finalNameCounts.get(finalKey) || 0) + 1);
+    }
+    for (const entry of metaList) {
+      const finalKey = entry.finalLocalName.toLowerCase();
+      if ((finalNameCounts.get(finalKey) || 0) > 1) {
+        if (!entry.appendedId) {
+          entry.finalLocalName = appendIdToLocalName(entry.baseLocalName, entry.chosenId, entry.isFolder);
+          entry.appendedId = true;
+          changed = true;
+        } else if (entry.isShortcut && entry.chosenId !== entry.item.id) {
+          entry.chosenId = entry.item.id;
+          entry.finalLocalName = appendIdToLocalName(entry.baseLocalName, entry.chosenId, entry.isFolder);
+          changed = true;
+        }
+      }
+    }
+  }
+
+  return metaList;
+}
+
+function resolveSafeLocalPath(localDirPath, relativePath) {
+  const finalPath = path.join(localDirPath, relativePath);
   const resolved = path.resolve(finalPath);
-  if (!resolved.startsWith(path.resolve(localDirPath))) {
+  const resolvedBase = path.resolve(localDirPath);
+  if (resolved !== resolvedBase && !resolved.startsWith(resolvedBase + path.sep)) {
     throw new Error('Path traversal detected');
   }
   return resolved;
@@ -276,7 +395,7 @@ ipcMain.handle('get-config', () => {
 
 ipcMain.handle('save-config', (event, newConfig) => {
   if (typeof newConfig !== 'object' || newConfig === null) return configManager.getAll();
-  const allowedKeys = ['clientId', 'clientSecret', 'refreshToken', 'exportFormatDocs', 'exportFormatSheets', 'exportFormatSlides', 'exportFormatDrawings', 'downloadPath', 'useTimestampFolders', 'shortcutLinkOnly'];
+  const allowedKeys = ['clientId', 'clientSecret', 'refreshToken', 'exportFormatDocs', 'exportFormatSheets', 'exportFormatSlides', 'exportFormatDrawings', 'downloadPath', 'useTimestampFolders', 'shortcutLinkOnly', 'appendDocIdToAll'];
   const sanitizedConfig = {};
   for (const key of allowedKeys) {
     if (newConfig[key] !== undefined) {
@@ -597,11 +716,12 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
 
   try {
     const drive = await getDriveClient();
+    const config = { ...configManager.getAll() };
     
     // Generate job destination path depending on whether timestamp folders are enabled
     const rootName = await fetchFolderName(drive, rootId);
     let jobDestPath;
-    if (configManager.get('useTimestampFolders')) {
+    if (config.useTimestampFolders) {
       const now = new Date();
       const timestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}-${String(now.getSeconds()).padStart(2, '0')}`;
       jobDestPath = path.join(destPath, timestamp, sanitizeFilename(rootName));
@@ -623,34 +743,13 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
 
       const parentState = folderSelectionMap[folderId] || { checked: true };
       const contents = await queryFolderContents(drive, folderId);
+      const resolvedEntries = resolveDirectoryItems(contents, config);
 
-      for (const item of contents) {
+      for (const entry of resolvedEntries) {
         if (currentDownloadTask.cancelled) return;
 
-        const isShortcut = item.mimeType === 'application/vnd.google-apps.shortcut';
-        const shortcutLinkOnly = configManager.get('shortcutLinkOnly') === true;
-
-        if (isShortcut && shortcutLinkOnly) {
-          const targetId = item.shortcutDetails ? item.shortcutDetails.targetId : item.id;
-          filesToDownload.push({
-            id: targetId,
-            parentId: folderId,
-            name: item.name,
-            mimeType: 'application/vnd.google-apps.shortcut',
-            size: 0,
-            exportLinks: null,
-            isShortcut: false,
-            relativePath: path.join(currentRelPath, sanitizeFilename(item.name)),
-            modifiedTime: item.modifiedTime,
-            md5Checksum: item.md5Checksum
-          });
-          mainWindow.webContents.send('download-scan-progress', filesToDownload.length);
-          continue;
-        }
-
-        const targetMimeType = isShortcut && item.shortcutDetails ? item.shortcutDetails.targetMimeType : null;
-        const targetId = isShortcut && item.shortcutDetails ? item.shortcutDetails.targetId : item.id;
-        const isFolder = item.mimeType === 'application/vnd.google-apps.folder' || targetMimeType === 'application/vnd.google-apps.folder';
+        const { item, isShortcut, targetId, effectiveMimeType, isFolder, finalLocalName } = entry;
+        const shortcutLinkOnly = config.shortcutLinkOnly === true;
         
         const itemState = folderSelectionMap[item.id];
         
@@ -673,7 +772,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           continue;
         }
 
-        const relativePath = path.join(currentRelPath, sanitizeFilename(item.name));
+        const relativePath = path.join(currentRelPath, finalLocalName);
         if (isFolder) {
           // Create sub selection map
           const subMap = { ...folderSelectionMap };
@@ -682,14 +781,16 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           }
           await scanFolder(targetId, relativePath, subMap);
         } else {
+          const resolveShortcutTarget = isShortcut && !shortcutLinkOnly;
           filesToDownload.push({
             id: targetId,
             parentId: folderId,
             name: item.name,
-            mimeType: isShortcut ? targetMimeType : item.mimeType,
-            size: isShortcut ? 0 : parseInt(item.size || 0, 10),
-            exportLinks: isShortcut ? null : item.exportLinks,
-            isShortcut: isShortcut,
+            localName: finalLocalName,
+            mimeType: effectiveMimeType,
+            size: resolveShortcutTarget ? 0 : parseInt(item.size || 0, 10),
+            exportLinks: resolveShortcutTarget ? null : item.exportLinks,
+            isShortcut: resolveShortcutTarget,
             relativePath,
             modifiedTime: item.modifiedTime,
             md5Checksum: item.md5Checksum
@@ -714,7 +815,6 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
     mainWindow.webContents.send('download-queue-ready', { totalFiles });
 
     // Stage 2: Downloading files
-    const config = configManager.getAll();
 
     async function downloadFile(i) {
       if (currentDownloadTask.cancelled) return;
@@ -739,7 +839,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
         }
       }
 
-      const targetLocalPath = getExportFilePath(jobDestPath, file.relativePath, file.mimeType, config);
+      const targetLocalPath = resolveSafeLocalPath(jobDestPath, file.relativePath);
       const tmpPath = targetLocalPath + '.tmp';
       
       // Resume / Skip Check:
@@ -747,9 +847,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
       let shouldSkip = false;
       if (fs.existsSync(targetLocalPath)) {
         const isWorkspace = workspaceMimeTypes[file.mimeType] !== undefined;
-        const isGoogleCloudOnly = file.mimeType.startsWith('application/vnd.google-apps.') &&
-                                  file.mimeType !== 'application/vnd.google-apps.folder' &&
-                                  workspaceMimeTypes[file.mimeType] === undefined;
+        const isGoogleCloudOnly = isGoogleCloudOnlyMime(file.mimeType);
         try {
           const stats = fs.statSync(targetLocalPath);
           
@@ -783,6 +881,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           id: file.id,
           parentId: file.parentId,
           name: file.name,
+          localName: file.localName,
           size: file.size,
           relativePath: file.relativePath
         });
@@ -800,9 +899,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
         fs.mkdirSync(relativeDestDir, { recursive: true });
       }
 
-      const isGoogleCloudOnly = file.mimeType.startsWith('application/vnd.google-apps.') &&
-                                file.mimeType !== 'application/vnd.google-apps.folder' &&
-                                workspaceMimeTypes[file.mimeType] === undefined;
+      const isGoogleCloudOnly = isGoogleCloudOnlyMime(file.mimeType);
 
       if (isGoogleCloudOnly) {
         // Notify UI of active file download
@@ -811,6 +908,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
           id: file.id,
           parentId: file.parentId,
           name: file.name,
+          localName: file.localName,
           size: file.size,
           relativePath: file.relativePath
         });
@@ -859,6 +957,7 @@ ipcMain.handle('start-download', async (event, { rootId, selectionMap }) => {
         id: file.id,
         parentId: file.parentId,
         name: file.name,
+        localName: file.localName,
         size: file.size,
         relativePath: file.relativePath
       });

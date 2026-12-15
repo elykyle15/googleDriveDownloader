@@ -406,6 +406,34 @@
                   retrieves and downloads the actual target file/folder content.</small>
               </div>
 
+              <!-- Document ID disambiguation & global append checkboxes -->
+              <div class="form-group" style="margin-top: 16px;">
+                <label class="custom-checkbox" style="padding-left: 28px;">
+                  <input type="checkbox" id="settings-append-id-duplicates" checked disabled
+                    aria-describedby="help-append-id-duplicates">
+                  <span class="checkmark"></span>
+                  <span class="checkbox-label settings-checkbox-text">
+                    Append Document ID for duplicate names in the same directory
+                    <span class="setting-locked-badge">Always On</span>
+                  </span>
+                </label>
+                <small class="form-help" id="help-append-id-duplicates" style="margin-left: 28px; margin-top: 4px;">Automatically
+                  appends the Google Drive ID before the file extension (e.g. <code>Report_1A2b3C4d.docx</code>) or to
+                  duplicate folder names whenever multiple items in the same Drive folder resolve to the same local name.</small>
+
+                <div class="settings-sub-option">
+                  <label class="custom-checkbox" style="padding-left: 28px;">
+                    <input type="checkbox" id="settings-append-id-all" aria-describedby="help-append-id-all">
+                    <span class="checkmark"></span>
+                    <span class="checkbox-label settings-checkbox-text">Append Document ID to all downloaded files and
+                      folders</span>
+                  </label>
+                  <small class="form-help" id="help-append-id-all" style="margin-left: 28px; margin-top: 4px;">When
+                    enabled, every downloaded file and subfolder includes its Google Drive ID (e.g.
+                    <code>Subfolder_3E4f5G6h/Report_1A2b3C4d.docx</code>). The top-level root folder keeps its plain name.</small>
+                </div>
+              </div>
+
               <div class="form-group" style="margin-top: 20px;">
                 <label style="margin-bottom: 6px;">Google Workspace Export Formats</label>
                 <div class="form-row flex-wrap">
